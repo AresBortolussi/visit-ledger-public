@@ -1,0 +1,7 @@
+.git
+.venv
+build
+dist
+legacy
+__pycache__
+*.pyc
