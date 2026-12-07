@@ -1,0 +1,101 @@
+name: Build downloadable packages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            platform: linux
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            platform: linux
+            arch: arm64
+          - runner: macos-15-intel
+            platform: macos
+            arch: x86_64
+          - runner: macos-15
+            platform: macos
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes -r requirements-test.txt
+      - run: APE_BUILD_PYTHON="$PWD/.venv/bin/python" bash packaging/build.sh
+      - name: Test extracted native archive without Python in PATH
+        run: |
+          version=$(cat VERSION)
+          mkdir build/extracted
+          tar -xzf "dist/ape-$version-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz" -C build/extracted
+          APE_TEST_PACKAGE="$PWD/build/extracted/ape-$version-${{ matrix.platform }}-${{ matrix.arch }}" .venv/bin/python -m unittest discover -s tests -p test_distribution.py -v
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: native-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+  docker:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r requirements-test.txt
+      - run: docker build -t "ape:$(cat VERSION)" .
+      - run: python packaging/docker_smoke.py
+      - name: Save offline image archive
+        run: |
+          mkdir -p dist
+          version=$(cat VERSION)
+          docker save "ape:$version" | gzip > "dist/ape-docker-$version-linux-${{ matrix.arch }}.tar.gz"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: docker-linux-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [native, docker]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: release-files
+          merge-multiple: true
+      - name: Publish immutable versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            printf 'Release v%s already exists; leaving it unchanged.\n' "$version"
+            exit 0
+          fi
+          (cd release-files && sha256sum *.tar.gz *.zip > SHA256SUMS)
+          gh release create "v$version" release-files/* --target "$GITHUB_SHA" \
+            --title "APE $version — native and Docker packages" --notes-file docs/RELEASE_2.2.md

@@ -1,0 +1,11 @@
+/build/
+/.venv/
+__pycache__/
+*.pyc
+*.lock
+*.tmp.*
+/data/
+.DS_Store
+/dist/
+*.spec
+/packaging/original-sizes.json
