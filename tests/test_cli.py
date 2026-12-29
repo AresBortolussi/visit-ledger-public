@@ -2,12 +2,13 @@ import csv
 import sys
 import json
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / 'build/ape'
+BIN = ROOT / ('build/ape.exe' if os.name=='nt' else 'build/ape')
 
 def run(*args):
     return subprocess.run([str(BIN), *map(str, args)], text=True, capture_output=True)
@@ -58,7 +59,7 @@ class Analytics(unittest.TestCase):
         legacy = Path(self.temp.name) / 'old.csv'
         legacy.write_text('location,date,time,name,price,vote\nRoma,7-11-2021,13:00,Ada,9,5\n')
         out = Path(self.temp.name) / 'normalized.csv'
-        command = ['python3', str(ROOT / 'tools/import_data.py'), str(legacy), '--output', str(out)]
+        command = [sys.executable, str(ROOT / 'tools/import_data.py'), str(legacy), '--output', str(out)]
         self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
         self.assertIn('2021-11-07', out.read_text())
         self.assertEqual(run('validate', '--input', out).returncode, 0)
@@ -81,13 +82,40 @@ class Analytics(unittest.TestCase):
         self.path.write_text('restaurant,date,time,name,cost,vote\n')
         self.assertEqual(json.loads(run('stats', '--input', self.path, '--format', 'json').stdout), [])
     def test_lock_prevents_lost_updates(self):
-        import fcntl
-        with Path(str(self.path)+'.lock').open('w') as lock:
+        lock_path = str(self.path)+'.lock'
+        if os.name == 'nt':
+            import ctypes
+            create = ctypes.windll.kernel32.CreateFileW
+            create.restype = ctypes.c_void_p
+            handle = create(lock_path, 0xC0000000, 0, None, 4, 0x80, None)
+            self.assertNotEqual(handle, ctypes.c_void_p(-1).value)
+            release = lambda: ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(handle))
+        else:
+            import fcntl
+            lock = open(lock_path, 'w')
             fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            release = lock.close
+        try:
             before = self.path.read_bytes()
             result = run('add', '--input', self.path, '--restaurant', 'x', '--date', '2026-01-01', '--time', '12:00', '--name', 'Ada', '--cost', '1', '--vote', '5')
             self.assertEqual(result.returncode, 2)
             self.assertEqual(self.path.read_bytes(), before)
+        finally:
+            release()
+    def test_non_ascii_path_and_wildcard_are_literal(self):
+        folder = Path(self.temp.name) / 'Caffè è 日本'
+        folder.mkdir()
+        path = folder / 'visite più.csv'
+        path.write_bytes(self.path.read_bytes())
+        result = run('list', '--input', path, '--restaurant', 'Caffè, Centrale', '--format', 'json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertGreater(len(json.loads(result.stdout)), 0)
+        self.assertEqual(json.loads(run('list', '--input', path, '--restaurant', '*', '--format', 'json').stdout), [])
+        report = folder / 'rapporto.json'
+        for _ in range(2):  # the second run replaces the first report
+            self.assertEqual(run('stats', '--input', path, '--format', 'json', '--output', report).returncode, 0)
+        self.assertNotIn(b'\r', report.read_bytes())
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ['rapporto.json', 'visite più.csv'])
     def test_utf8_and_control_characters_rejected(self):
         for name in (b'\xff', b'\xe0\x80\x80', b'\xf4\x90\x80\x80', b'bad\x1bname'):
             self.path.write_bytes(b'restaurant,date,time,name,cost,vote\n'+name+b',2026-01-01,12:00,Ada,1,5\n')

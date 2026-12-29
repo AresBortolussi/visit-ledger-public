@@ -1,11 +1,12 @@
 import csv
 import json
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
 
-BIN = Path(__file__).resolve().parents[1] / 'build/ape'
+BIN = Path(__file__).resolve().parents[1] / ('build/ape.exe' if os.name=='nt' else 'build/ape')
 
 class Diagnostics(unittest.TestCase):
  def setUp(self):

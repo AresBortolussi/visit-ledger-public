@@ -8,6 +8,24 @@
 #include <strings.h>
 #include <time.h>
 
+#ifdef _WIN32
+/* The Windows C runtime has no strptime; only the patterns used below are needed. */
+static char *strptime(const char *text,const char *pattern,struct tm *date) {
+ for(;*pattern;pattern++) {
+  if(*pattern!='%'){if(*text++!=*pattern)return NULL;continue;}
+  char field=*++pattern;int value=0,digits=0,most=field=='Y'?4:2;
+  while(digits<most&&isdigit((unsigned char)*text)){value=value*10+(*text++-'0');digits++;}
+  if(!digits)return NULL;
+  int low=0,high=9999;
+  if(field=='d'){low=1;high=31;}else if(field=='m'){low=1;high=12;}
+  else if(field=='H')high=23;else if(field=='M')high=59;else if(field=='S')high=60;
+  if(value<low||value>high)return NULL;
+  if(field=='Y')date->tm_year=value-1900;else if(field=='m')date->tm_mon=value-1;else if(field=='d')date->tm_mday=value;
+ }
+ union{const char *in;char *out;}rest={.in=text};return rest.out;
+}
+#endif
+
 static void trim(char *s) {
  char *start=s;while(isspace((unsigned char)*start))start++;
  memmove(s,start,strlen(start)+1);size_t n=strlen(s);
