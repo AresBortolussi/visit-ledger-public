@@ -12,6 +12,9 @@ import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
+APE=str(ROOT/('build/ape.exe' if os.name=='nt' else 'build/ape'))
+# Windows cannot run the shell adapter: its tests use the packaged one.
+IMPORTER=os.environ.get('APE_TEST_IMPORTER') or str(ROOT/'scripts/import-source.sh')
 HEADERS=['restaurant','date','time','name','cost','vote']
 ROW=['Locale, Uno','2026-10-25','12:30','Ada','12.50','4.5']
 
@@ -51,20 +54,20 @@ def fixtures(directory):
 class SourceDistribution(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
-        self.env={**os.environ,'APE_IMPORTER':str(ROOT/'scripts/import-source.sh'),'APE_PYTHON':sys.executable}
+        self.env={**os.environ,'APE_IMPORTER':IMPORTER,'APE_PYTHON':sys.executable}
     def tearDown(self):self.temp.cleanup()
     def test_all_formats_are_normalized_before_c_statistics(self):
         for path in fixtures(self.root):
             before=hashlib.sha256(path.read_bytes()).hexdigest()
-            result=subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path),'--format','json'],env=self.env,text=True,capture_output=True)
+            result=subprocess.run([APE,'stats','--input',str(path),'--format','json'],env=self.env,text=True,capture_output=True)
             self.assertEqual(result.returncode,0,path.name+': '+result.stderr)
             report=json.loads(result.stdout)[0]
             self.assertEqual(report['restaurant'],'Locale, Uno');self.assertEqual(report['mean_vote'],4.5);self.assertEqual(report['total_cost'],12.5)
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),before)
     def test_wizard_only_path_and_format_and_no_shell_expansion(self):
-        path=self.root/'report $(touch INJECTED).json'
+        path=(self.root/'report $(touch INJECTED).json').resolve()
         path.write_text(json.dumps([dict(zip(HEADERS,ROW))]))
-        result=subprocess.run([str(ROOT/'build/ape')],input=str(path)+'\n\n',cwd=self.root,env=self.env,text=True,capture_output=True)
+        result=subprocess.run([APE],input=str(path)+'\n\n',cwd=self.root,env=self.env,text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr);self.assertIn('Locale, Uno',result.stdout);self.assertFalse((self.root/'INJECTED').exists())
         self.assertEqual(result.stderr.count('Percorso assoluto'),1)
     def test_canonical_header_with_legacy_encoding_and_blank_rows(self):
@@ -72,19 +75,19 @@ class SourceDistribution(unittest.TestCase):
         row=ROW.copy();row[0]='Caffè Romano'
         stream=io.StringIO();writer=csv.writer(stream);writer.writerow(HEADERS);writer.writerow(row);writer.writerow([])
         path.write_bytes(stream.getvalue().encode('cp1252'))
-        result=subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path),'--format','json'],env=self.env,text=True,capture_output=True)
+        result=subprocess.run([APE,'stats','--input',str(path),'--format','json'],env=self.env,text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(json.loads(result.stdout)[0]['restaurant'],'Caffè Romano')
     def test_c_only_path_needs_no_adapter(self):
-        result=subprocess.run([str(ROOT/'build/ape'),'validate','--input',str(ROOT/'examples/visits.csv')],env={**os.environ,'APE_IMPORTER':'/missing/python'},text=True,capture_output=True)
+        result=subprocess.run([APE,'validate','--input',str(ROOT/'examples/visits.csv')],env={**os.environ,'APE_IMPORTER':'/missing/python'},text=True,capture_output=True)
         self.assertEqual(result.returncode,0,result.stderr)
     def test_import_failure_cleans_temporary_data(self):
         path=self.root/'bad.json';path.write_text('[{"wrong":1}]')
-        result=subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path)],env={**self.env,'TMPDIR':str(self.root)},text=True,capture_output=True)
+        result=subprocess.run([APE,'stats','--input',str(path)],env={**self.env,'TMPDIR':str(self.root)},text=True,capture_output=True)
         self.assertEqual(result.returncode,2);self.assertEqual(list(self.root.glob('ape-*')),[])
     def test_output_cannot_replace_original_multiformat_file(self):
         path=self.root/'data.json';path.write_text(json.dumps([dict(zip(HEADERS,ROW))]));before=path.read_bytes()
-        result=subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path),'--output',str(path)],env=self.env,capture_output=True)
+        result=subprocess.run([APE,'stats','--input',str(path),'--output',str(path)],env=self.env,capture_output=True)
         self.assertEqual(result.returncode,2);self.assertEqual(path.read_bytes(),before)
     def test_unsupported_and_invalid_inputs_are_reported(self):
         for name,text in [('bad.yaml','[unterminated'),('bad.json','{"data":[],"data":[]}'),('bad.xml','<!DOCTYPE x><x/>')]:
@@ -92,6 +95,7 @@ class SourceDistribution(unittest.TestCase):
             result=subprocess.run([sys.executable,str(ROOT/'tools/import_data.py'),str(source),'--output',str(self.root/'output.csv')],text=True,capture_output=True)
             self.assertEqual(result.returncode,2);self.assertNotIn('Traceback',result.stderr)
             self.assertFalse((self.root/'output.csv').exists())
+    @unittest.skipIf(os.name=='nt','The Docker launcher is a POSIX shell script')
     def test_docker_launcher_mounts_current_path_exactly(self):
         folder=self.root/'dati, con "virgolette"';folder.mkdir();folder=folder.resolve()
         binaries=self.root/'bin';binaries.mkdir();capture=self.root/'args.json'
@@ -112,8 +116,9 @@ class FrozenDistribution(unittest.TestCase):
             root=Path(directory);bundle=root/'portable package with spaces';shutil.copytree(os.environ['APE_TEST_PACKAGE'],bundle,symlinks=True)
             env={**os.environ,'PATH':'/no-python-or-compiler','PYTHONHOME':'/not-a-python-home','PYTHONPATH':'/not-a-python-path'};env.pop('APE_IMPORTER',None)
             for path in fixtures(root):
-                result=subprocess.run([str(bundle/'ape'),'stats','--input',str(path),'--format','json'],env=env,text=True,capture_output=True)
+                result=subprocess.run([str(bundle/('ape.exe' if os.name=='nt' else 'ape')),'stats','--input',str(path),'--format','json'],env=env,text=True,capture_output=True)
                 self.assertEqual(result.returncode,0,path.name+': '+result.stderr);self.assertEqual(json.loads(result.stdout)[0]['total_cost'],12.5)
+            if os.name=='nt':return  # portable package only
             prefix=root/'installation prefix'
             subprocess.run(['/bin/bash',str(bundle/'install.sh'),'--prefix',str(prefix)],check=True,capture_output=True)
             command=prefix/'bin/ape'

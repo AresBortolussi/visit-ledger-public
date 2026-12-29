@@ -1,17 +1,13 @@
-#define _POSIX_C_SOURCE 200809L
 #include "ape.h"
 #include "analysis.h"
 #include "comparison.h"
 #include "../build/version.h"
 #include "ingest.h"
+#include "platform.h"
 #include <errno.h>
-#include <fcntl.h>
-#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 typedef struct {
   const char *input, *output, *restaurant, *from, *to, *format, *sort, *input_type, *reader;
@@ -233,40 +229,25 @@ static int atomic_write(const char *path, const Dataset *d, const Options *o,
   if (!tmp)
     return 0;
   snprintf(tmp, n, "%s.tmp.XXXXXX", path);
-  int fd = mkstemp(tmp);
-  if (fd < 0) {
-    free(tmp);
-    return 0;
-  }
-  struct stat old;
-  if (stat(path, &old) == 0) {
-    if (fchmod(fd, old.st_mode & 0777) < 0) {
-      close(fd);
-      unlink(tmp);
-      free(tmp);
-      return 0;
-    }
-  }
-  FILE *out = fdopen(fd, "w");
+  FILE *out = platform_temporary_file(tmp, path);
   if (!out) {
-    close(fd);
-    unlink(tmp);
     free(tmp);
     return 0;
   }
   int ok = canonical ? write_dataset(out, d) : report(out, command, d, o);
-  if (fflush(out) || fsync(fd))
+  if (!platform_commit(out))
     ok = 0;
   if (fclose(out))
     ok = 0;
-  if (ok && rename(tmp, path))
+  if (ok && !platform_replace(tmp, path))
     ok = 0;
   if (!ok)
-    unlink(tmp);
+    remove(tmp);
   free(tmp);
   return ok;
 }
 int main(int argc, char **argv) {
+  platform_start();
   char wizard_path[4096], wizard_type[32];
   char *wizard_argv[] = {argv[0], "stats", "--input", wizard_path, "--type", wizard_type, NULL};
   if (argc < 2) {
@@ -284,17 +265,15 @@ int main(int argc, char **argv) {
   }
   const char *cmd = argv[1];
   if (!strcmp(cmd, "chart") || !strcmp(cmd, "tui")) {
-    char viewer[PATH_MAX];
+    char viewer[APE_PATH];
     int terminal = !strcmp(cmd, "tui");
-    const char *name = terminal ? "ape-tui" : "ape-gui";
-    if (!ape_sibling_path(viewer, sizeof(viewer), argv[0], name) || access(viewer, X_OK)) {
+    const char *name = terminal ? "ape-tui" APE_EXE : "ape-gui" APE_EXE;
+    if (!ape_sibling_path(viewer, sizeof(viewer), argv[0], name) || !platform_can_execute(viewer)) {
       fprintf(stderr, "APE: %s is unavailable; build it with make %s\n", name, terminal ? "tui" : "gui");
       return 2;
     }
     argv[1] = viewer;
-    execv(viewer, argv + 1);
-    perror("APE: graphical viewer");
-    return 2;
+    return platform_become(viewer, argv + 1);
   }
   if (strcmp(cmd, "validate") && strcmp(cmd, "list") && strcmp(cmd, "stats") &&
       strcmp(cmd, "rank") && strcmp(cmd, "add") && strcmp(cmd, "timeline") && strcmp(cmd, "duplicates") && strcmp(cmd, "compare") && strcmp(cmd, "choose")) {
@@ -404,9 +383,7 @@ int main(int argc, char **argv) {
   }
   int add = !strcmp(cmd, "add"), lockfd = -1;
   if (!add) {
-    struct stat source, destination;
-    if (o.output && stat(o.input, &source) == 0 && stat(o.output, &destination) == 0 &&
-        source.st_dev == destination.st_dev && source.st_ino == destination.st_ino) {
+    if (o.output && platform_same_file(o.input, o.output)) {
       fprintf(stderr, "APE: report cannot overwrite input\n"); return 2;
     }
     char conversion_error[512];
@@ -419,12 +396,11 @@ int main(int argc, char **argv) {
   }
   char *lockpath = NULL;
   if (add) {
-    struct stat st;
     if (o.output || o.from || o.to || o.author) {
       fprintf(stderr, "APE: add does not accept output/date filters\n");
       return 2;
     }
-    if (lstat(o.input, &st) == 0 && !S_ISREG(st.st_mode)) {
+    if (platform_plain_file(o.input) == 0) {
       fprintf(stderr, "APE: add requires a regular, non-symlink file\n");
       return 2;
     }
@@ -433,12 +409,9 @@ int main(int argc, char **argv) {
     if (!lockpath)
       return 2;
     snprintf(lockpath, n, "%s.lock", o.input);
-    lockfd = open(lockpath, O_CREAT | O_RDWR, 0600);
-    struct flock lock = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
-    if (lockfd < 0 || fcntl(lockfd, F_SETLK, &lock) < 0) {
+    lockfd = platform_lock(lockpath);
+    if (lockfd < 0) {
       fprintf(stderr, "APE: dataset is locked or inaccessible\n");
-      if (lockfd >= 0)
-        close(lockfd);
       free(lockpath);
       return 2;
     }
@@ -447,7 +420,7 @@ int main(int argc, char **argv) {
   char error[512];
   int ok = 0;
   if (!load_dataset(o.input, &d, error, sizeof(error))) {
-    if (!(add && access(o.input, F_OK) != 0 && errno == ENOENT)) {
+    if (!(add && platform_plain_file(o.input) < 0)) {
       fprintf(stderr, "APE: %s\n", error);
       goto done;
     }
@@ -476,9 +449,7 @@ int main(int argc, char **argv) {
     if (ok)
       fprintf(stdout, "Added visit; dataset now has %zu records\n", d.count);
   } else if (o.output) {
-    struct stat a, b;
-    if (stat(o.input, &a) == 0 && stat(o.output, &b) == 0 &&
-        a.st_dev == b.st_dev && a.st_ino == b.st_ino) {
+    if (platform_same_file(o.input, o.output)) {
       fprintf(stderr, "APE: report cannot overwrite input\n");
       goto done;
     }
@@ -488,7 +459,7 @@ int main(int argc, char **argv) {
 done:
   free_dataset(&d);
   if (lockfd >= 0)
-    close(lockfd);
+    platform_unlock(lockfd);
   free(lockpath);
   if (!ok)
     fprintf(stderr, "APE: operation failed; input was not replaced\n");

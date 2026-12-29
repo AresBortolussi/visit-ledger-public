@@ -6,11 +6,14 @@ import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
+APE=str(ROOT/('build/ape.exe' if os.name=='nt' else 'build/ape'))
+# Windows cannot run the shell adapter: its tests use the packaged one.
+IMPORTER=os.environ.get('APE_TEST_IMPORTER') or str(ROOT/'scripts/import-source.sh')
 
 class NativeReader(unittest.TestCase):
     def call(self, path, reader='c'):
-        env=dict(os.environ,APE_IMPORTER=str(ROOT/'scripts/import-source.sh'))
-        return subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path),'--reader',reader,'--format','json'],env=env,text=True,capture_output=True)
+        env=dict(os.environ,APE_IMPORTER=IMPORTER)
+        return subprocess.run([APE,'stats','--input',str(path),'--reader',reader,'--format','json'],env=env,text=True,capture_output=True)
 
     def test_tsv_reordered_aliases_and_escaped_quote(self):
         with tempfile.TemporaryDirectory() as d:
@@ -26,7 +29,7 @@ class NativeReader(unittest.TestCase):
             p=Path(d)/'visits.csv'
             p.write_text('nome,voto,locale,data,ora,prezzo\nAda,4.5,Cafe,2026-01-02,12:30,12.50\n')
             env=dict(os.environ,APE_IMPORTER='/nonexistent',PATH='/nonexistent')
-            r=subprocess.run([str(ROOT/'build/ape'),'validate','--input',str(p),'--reader','c'],env=env,capture_output=True,text=True)
+            r=subprocess.run([APE,'validate','--input',str(p),'--reader','c'],env=env,capture_output=True,text=True)
             self.assertEqual(r.returncode,0,r.stderr)
 
     def test_unsupported_never_falls_back(self):
@@ -54,14 +57,14 @@ class NativeJsonEquivalence(unittest.TestCase):
             row=dict(locale='Caffè "Uno"',data='25/10/2026',ora='9:05',nome=' Ada ',prezzo='EUR 1.234,50',voto='4,5')
             for suffix,text in [('json',json.dumps({'visits':[row]},ensure_ascii=False)),('jsonl',json.dumps({**row,'prezzo':1234.50,'voto':4.5},ensure_ascii=False)+'\n')]:
                 path=Path(directory)/('visits.'+suffix);path.write_text(text)
-                env={**os.environ,'APE_IMPORTER':str(ROOT/'scripts/import-source.sh')}
+                env={**os.environ,'APE_IMPORTER':IMPORTER}
                 results=[]
                 for reader in ('c','python'):
-                    result=subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path),'--reader',reader,'--format','json'],env=env,capture_output=True,text=True)
+                    result=subprocess.run([APE,'stats','--input',str(path),'--reader',reader,'--format','json'],env=env,capture_output=True,text=True)
                     self.assertEqual(result.returncode,0,result.stderr);results.append(json.loads(result.stdout))
                 self.assertEqual(*results)
                 env.update(PATH='/missing',APE_IMPORTER='/missing')
-                result=subprocess.run([str(ROOT/'build/ape'),'validate','--input',str(path),'--reader','c'],env=env,capture_output=True)
+                result=subprocess.run([APE,'validate','--input',str(path),'--reader','c'],env=env,capture_output=True)
                 self.assertEqual(result.returncode,0,result.stderr)
 
     def test_json_malformed_duplicate_depth_and_boolean(self):
@@ -71,7 +74,7 @@ class NativeJsonEquivalence(unittest.TestCase):
             cases=[good[:-1]+',"cost":"4"}',good.replace('"12.50"','true'),good.replace('"Ada"','"A\\u0000B"'), '['*65+'0'+']'*65,good+' trailing']
             for text in cases:
                 path=Path(directory)/'bad.jsonl';path.write_text(text)
-                result=subprocess.run([str(ROOT/'build/ape'),'validate','--input',str(path),'--reader','c'],capture_output=True,text=True)
+                result=subprocess.run([APE,'validate','--input',str(path),'--reader','c'],capture_output=True,text=True)
                 self.assertEqual(result.returncode,2,text)
 
 class NativeDelimitedLocalization(unittest.TestCase):
@@ -79,6 +82,6 @@ class NativeDelimitedLocalization(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'visits.csv'
             path.write_text('restaurant;date;time;name;cost;vote\nCaffè;25/10/2026;9:05; Ada ;"€ 1.234,50";4,5\n')
-            result=subprocess.run([str(ROOT/'build/ape'),'stats','--input',str(path),'--reader','c','--format','json'],capture_output=True,text=True)
+            result=subprocess.run([APE,'stats','--input',str(path),'--reader','c','--format','json'],capture_output=True,text=True)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout)[0]['total_cost'],1234.5)

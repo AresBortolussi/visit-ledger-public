@@ -2,10 +2,15 @@ name: Build downloadable packages
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native:
     strategy:
@@ -47,6 +52,37 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
           if-no-files-found: error
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      MAKE: mingw32-make
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/Scripts/python -m pip install --require-hashes -r requirements-test.txt
+      - run: APE_BUILD_PYTHON="$PWD/.venv/Scripts/python.exe" bash packaging/build.sh
+      - name: Test the engine and the extracted package without Python in PATH
+        run: |
+          version=$(cat VERSION)
+          root=$(cygpath -m "$PWD")
+          mkdir build/extracted
+          .venv/Scripts/python -m zipfile -e "dist/ape-$version-windows-x86_64.zip" build/extracted
+          export APE_TEST_IMPORTER="$root/build/frozen/ape-import/ape-import.exe"
+          export APE_TEST_PACKAGE="$root/build/extracted/ape-$version-windows-x86_64"
+          .venv/Scripts/python -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: native-windows-x86_64
+          path: dist/*.zip
+          if-no-files-found: error
   docker:
     strategy:
       fail-fast: false
@@ -77,7 +113,7 @@ jobs:
           if-no-files-found: error
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [native, docker]
+    needs: [native, windows, docker]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

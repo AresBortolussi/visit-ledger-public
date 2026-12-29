@@ -1,29 +1,24 @@
-#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
-#define _DARWIN_C_SOURCE
-#endif
-#define _XOPEN_SOURCE 700
-#define _POSIX_C_SOURCE 200809L
 #include "ingest.h"
+#include "platform.h"
 #include "visitio.h"
 #include <ctype.h>
 #include <errno.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/wait.h>
+#ifdef _WIN32
+#include <direct.h>
+#define rmdir _rmdir
+#else
 #include <unistd.h>
-#ifdef __APPLE__
-#include <mach-o/dyld.h>
 #endif
 
-static char temporary_directory[PATH_MAX];
-static char temporary_input[PATH_MAX];
+static char temporary_directory[APE_PATH];
+static char temporary_input[APE_PATH];
 
 static void cleanup(void) {
-  if (*temporary_input) unlink(temporary_input);
+  if (*temporary_input) remove(temporary_input);
   if (*temporary_directory) rmdir(temporary_directory);
 }
 
@@ -56,8 +51,8 @@ int ape_wizard(char *path, size_t size, char *kind, size_t kind_size) {
                     (path[0] == '"' && path[length - 1] == '"'))) {
     memmove(path, path + 1, length - 2); path[length - 2] = 0;
   }
-  if (path[0] != '/') {
-    fprintf(stderr, "APE: serve un percorso assoluto, ad esempio /Users/nome/dati.xlsx\n");
+  if (!platform_absolute(path)) {
+    fprintf(stderr, "APE: serve un percorso assoluto, ad esempio %s\n", APE_PATH_EXAMPLE);
     return 0;
   }
   fprintf(stderr, "Formato [Invio = automatico; csv/tsv/txt/json/jsonl/xlsx/xlsm/xls/ods/xml/yaml]: ");
@@ -117,27 +112,13 @@ static int importer_path(char *output, size_t size, const char *argv0) {
     if (strlen(configured) >= size) return 0;
     strcpy(output, configured); return 1;
   }
-  return ape_sibling_path(output, size, argv0, "lib/ape-import/ape-import");
+  return ape_sibling_path(output, size, argv0, "lib/ape-import/ape-import" APE_EXE);
 }
 
 int ape_sibling_path(char *output, size_t size, const char *argv0, const char *name) {
-  char executable[PATH_MAX], resolved[PATH_MAX];
-#ifdef __APPLE__
-  uint32_t length = (uint32_t)sizeof(executable);
-  if (_NSGetExecutablePath(executable, &length) != 0) return 0;
-#else
-  ssize_t length = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
-  if (length < 0) {
-    if (!argv0 || strlen(argv0) >= sizeof(executable)) return 0;
-    strcpy(executable, argv0);
-  } else executable[length] = 0;
-#endif
-  (void)argv0;
-  if (!realpath(executable, resolved)) return 0;
-  char *slash = strrchr(resolved, '/');
-  if (!slash) return 0;
-  *slash = 0;
-  int count = snprintf(output, size, "%s/%s", resolved, name);
+  char directory[APE_PATH];
+  if (!platform_program_directory(directory, sizeof(directory), argv0)) return 0;
+  int count = snprintf(output, size, "%s/%s", directory, name);
   return count > 0 && (size_t)count < size;
 }
 
@@ -162,22 +143,19 @@ const char *ape_prepare_input(const char *path, const char *kind, const char *ar
     snprintf(error,error_size,"C reader currently supports csv/tsv/txt/json/jsonl; use --reader python for %s",detected);
     return NULL;
   }
-  char importer[PATH_MAX];
-  if (!native && (!importer_path(importer, sizeof(importer), argv0) || access(importer, X_OK))) {
+  char importer[APE_PATH];
+  if (!native && (!importer_path(importer, sizeof(importer), argv0) || !platform_can_execute(importer))) {
     snprintf(error, error_size,
              "importatore non trovato: usa il pacchetto completo (ape + lib/), "
              "Docker oppure scripts/ape.sh. Il solo binario C legge CSV canonici.");
     return NULL;
   }
-  const char *base = getenv("TMPDIR");
-  if (!base || *base != '/') base = "/tmp";
-  int count = snprintf(temporary_directory, sizeof(temporary_directory), "%s/ape-XXXXXX", base);
-  if (count < 0 || (size_t)count >= sizeof(temporary_directory) || !mkdtemp(temporary_directory)) {
+  if (!platform_private_directory(temporary_directory, sizeof(temporary_directory))) {
     *temporary_directory = 0;
     snprintf(error, error_size, "impossibile creare la cartella temporanea"); return NULL;
   }
   atexit(cleanup);
-  count = snprintf(temporary_input, sizeof(temporary_input), "%s/visits.csv", temporary_directory);
+  int count = snprintf(temporary_input, sizeof(temporary_input), "%s/visits.csv", temporary_directory);
   if (count < 0 || (size_t)count >= sizeof(temporary_input)) {
     snprintf(error, error_size, "percorso temporaneo troppo lungo"); return NULL;
   }
@@ -203,22 +181,8 @@ const char *ape_prepare_input(const char *path, const char *kind, const char *ar
     if (fclose(target)) valid=0;
     return valid?temporary_input:NULL;
   }
-  pid_t pid = fork();
-  if (pid < 0) {
-    snprintf(error, error_size, "impossibile avviare l'importatore"); return NULL;
-  }
-  if (!pid) {
-    execl(importer, importer, path, "--output", temporary_input, "--format", kind, (char *)NULL);
-    fprintf(stderr, "APE: avvio importatore fallito: %s\n", strerror(errno));
-    _exit(127);
-  }
-  int status = 0;
-  while (waitpid(pid, &status, 0) < 0) {
-    if (errno != EINTR) {
-      snprintf(error, error_size, "attesa importatore fallita"); return NULL;
-    }
-  }
-  if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+  const char *const arguments[] = {importer, path, "--output", temporary_input, "--format", kind, NULL};
+  if (platform_run(importer, arguments) != 0) {
     snprintf(error, error_size, "importazione fallita; il file originale non è stato modificato");
     return NULL;
   }
