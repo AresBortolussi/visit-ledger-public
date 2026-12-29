@@ -14,7 +14,7 @@ Il programma chiede soltanto il **percorso assoluto del file dati** e il **forma
 
 Python, compilatori e pacchetti non devono essere installati sul computer dell’utilizzatore: l’adattatore e il suo runtime sono inclusi in `lib/`. Non separare `ape` dalla cartella `lib/`. Si può spostare l’intera cartella anche in un percorso con spazi. Su macOS `APE.command` avvia lo stesso programma dal Terminale.
 
-Le build native sono distinte per Linux x86_64/arm64 e macOS Intel/Apple Silicon. La baseline Linux viene costruita su Ubuntu 22.04 (glibc 2.35); macOS viene verificato su macOS 15. Non è un eseguibile universale e non è prevista una build Windows nativa in questa revisione: Windows usa Docker con container Linux o WSL. I binari macOS non sono firmati/notarizzati; il primo avvio può richiedere l’autorizzazione esplicita nelle impostazioni di sicurezza del Mac.
+Le build native sono distinte per Linux x86_64/arm64 e macOS Intel/Apple Silicon. La baseline Linux viene costruita su Ubuntu 22.04 (glibc 2.35); macOS viene verificato su macOS 15. Per Windows 10 (1903 o successivo) e 11 c'è un pacchetto nativo x86_64: estrarre lo ZIP e aprire `ape.exe` dal terminale, oppure fare doppio clic su `APE.cmd`. I percorsi si scrivono nella forma `C:\Users\nome\dati.xlsx`. Non esiste un unico eseguibile valido per tutti i sistemi. I binari Windows non sono firmati e SmartScreen può chiedere conferma. I binari macOS non sono firmati/notarizzati; il primo avvio può richiedere l’autorizzazione esplicita nelle impostazioni di sicurezza del Mac.
 
 Per fare una prova automatica senza domande:
 
@@ -27,7 +27,7 @@ Per fare una prova automatica senza domande:
 
 ## 2. Standalone installato
 
-Dalla cartella del medesimo pacchetto portabile:
+Solo Linux e macOS. Dalla cartella del medesimo pacchetto portabile:
 
 ```bash
 bash install.sh
@@ -69,4 +69,4 @@ Dai sorgenti si può invece costruire l’immagine con `docker build -t ape:2.2.
 
 Ogni pacchetto include `SHA256SUMS`, licenze e versioni dei componenti inclusi. Le release contengono anche checksum degli archivi. Le dipendenze di importazione/build sono fissate con hash in `requirements-*.txt`.
 
-Chi compila dai sorgenti crea un virtualenv e installa `requirements-test.txt`, esegue `make test` e `APE_BUILD_PYTHON="$PWD/.venv/bin/python" bash packaging/build.sh`. Il workflow costruisce pacchetti nativi per le quattro piattaforme, esegue il collaudo sui pacchetti estratti, verifica Docker e pubblica una release versionata dai commit di `main`. Una release esistente non viene sovrascritta: per un nuovo rilascio incrementare `VERSION` e la versione C.
+Chi compila dai sorgenti crea un virtualenv e installa `requirements-test.txt`, esegue `make test` e `APE_BUILD_PYTHON="$PWD/.venv/bin/python" bash packaging/build.sh`. Il workflow costruisce pacchetti nativi per Linux, macOS e Windows, esegue il collaudo sui pacchetti estratti, verifica Docker e pubblica una release versionata dai commit di `main`. Una release esistente non viene sovrascritta: per un nuovo rilascio incrementare `VERSION` e la versione C.

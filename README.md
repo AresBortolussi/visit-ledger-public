@@ -11,12 +11,18 @@ Incremento corrente: **2.3.0-dev.6**, non una release di parità nativa completa
 
 ## Scarica e usa
 
-[Releases](https://github.com/AresBortolussi/visit-ledger/releases): pacchetti già compilati per Linux x86_64/arm64 e macOS Intel/Apple Silicon, più immagini Docker scaricabili. 
+| Sistema | Pacchetto nativo |
+|---|---|
+| **Windows** 10 (1903 o successivo) e 11, x86_64 | `ape-VERSIONE-windows-x86_64.zip` |
+| **macOS** Intel e Apple Silicon | `ape-VERSIONE-macos-ARCHITETTURA.tar.gz` |
+| **Linux** x86_64 e arm64 (glibc 2.35+) | `ape-VERSIONE-linux-ARCHITETTURA.tar.gz` |
+
+In questa copia pubblica non c'è ancora una release. I pacchetti di sviluppo si trovano tra gli artifact del flusso [Build downloadable packages](https://github.com/AresBortolussi/visit-ledger-public/actions/workflows/distribution.yml) (serve un account GitHub) oppure si compilano dai sorgenti.
 
 | Modalità | Avvio | Python installato dall’utente? |
 |---|---|---|
-| **Portabile** | Estrarre il pacchetto e lanciare `./ape` | No, adattatore incluso |
-| **Standalone installato** | `bash install.sh`, poi `~/.local/bin/ape` | No, nessuna installazione globale |
+| **Portabile** | Estrarre il pacchetto e lanciare `./ape` (su Windows `ape.exe`, o doppio clic su `APE.cmd`) | No, adattatore incluso |
+| **Standalone installato** (Linux e macOS) | `bash install.sh`, poi `~/.local/bin/ape` | No, nessuna installazione globale |
 | **Docker** | Caricare l’immagine, entrare nella cartella dati, lanciare `ape-docker.sh` | No, runtime nel container |
 | **Solo motore C** | `make`, poi `./build/ape` | No per CSV canonici |
 
@@ -76,7 +82,7 @@ APE_PYTHON="$PWD/.venv/bin/python" bash scripts/ape.sh
 APE_BUILD_PYTHON="$PWD/.venv/bin/python" bash packaging/build.sh
 ```
 
-Il solo motore richiede un compilatore C17 e make su Linux/macOS. Le dipendenze sono fissate con hash in `requirements-import.txt`, `requirements-build.txt` e `requirements-test.txt`. I pacchetti portabili non richiedono questi strumenti. Nessun launcher installa dipendenze automaticamente.
+Il solo motore richiede un compilatore C17 e make su Linux/macOS, MinGW-w64 e `mingw32-make` su Windows. Le parti che dipendono dal sistema sono in `src/platform_posix.c` e `src/platform_windows.c`. Le dipendenze sono fissate con hash in `requirements-import.txt`, `requirements-build.txt` e `requirements-test.txt`. I pacchetti portabili non richiedono questi strumenti. Nessun launcher installa dipendenze automaticamente.
 
 ## Struttura e limiti
 
@@ -84,7 +90,7 @@ Il solo motore richiede un compilatore C17 e make su Linux/macOS. Le dipendenze 
 
 Massimo un milione di visite, elaborazione in memoria per dataset locali moderati. Adattatori: input fino a 64 MB. Nomi fino a 512 byte, campi CSV fino a 4095 byte. Non è un servizio multiutente. Lock e aggiornamenti atomici richiedono filesystem locale e scrittori cooperanti. I report CSV neutralizzano formule; il dataset canonico conserva i valori originali. I duplicati sono definiti sui sei campi normalizzati: il report non decide se siano errori o osservazioni legittime.
 
-Pacchetti macOS non firmati/notarizzati. Nessuna build Windows nativa: usare Docker Linux/WSL. Risultati e limiti del collaudo: [docs/VALIDATION.md](docs/VALIDATION.md).
+Pacchetti macOS e Windows non firmati: al primo avvio il sistema può chiedere conferma. Su Windows non sono inclusi finestra grafica, console interattiva e installer. Risultati e limiti del collaudo: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Controllo del campione
 
