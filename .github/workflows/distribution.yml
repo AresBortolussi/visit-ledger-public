@@ -92,6 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(cat VERSION)
+          case "$version" in *-dev*) printf 'Development version %s: no release.\n' "$version"; exit 0 ;; esac
           if gh release view "v$version" > /dev/null 2>&1; then
             printf 'Release v%s already exists; leaving it unchanged.\n' "$version"
             exit 0
