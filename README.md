@@ -92,6 +92,12 @@ Le prove eseguite sono in [docs/VALIDATION.md](docs/VALIDATION.md).
 | `tests/` | Prove su CLI, lettori, analisi e distribuzione. |
 | `third_party/yyjson/` | Lettore JSON, con la sua licenza. |
 
-## Origine del nome
+## Com'è nato
 
-Tutto è cominciato per gioco, ai pranzi con alcune persone del gruppo APE dell'INFN. Con la loro ricerca non c'entra niente, ma il comando si chiama ancora `ape`. Se preferisci, nei pacchetti c'è anche `visit-ledger`.
+L'idea è del 2018 o giù di lì. Ero all'università e andavo a pranzo con alcuni amici che facevano già ricerca nel gruppo APE dell'INFN, e si parlava di fare un programma per i posti dove mangiare. Con la loro ricerca non c'entra niente, ma il comando si chiama ancora `ape`. Se preferisci, nei pacchetti c'è anche `visit-ledger`.
+
+Poi è rimasto per anni sui miei dischi, ripreso ogni tanto di notte. Nel 2026 l'ho finito con l'aiuto dell'AI, che ho usato anche per scrivere il codice.
+
+## Licenza
+
+Puoi scaricare i pacchetti e provarli sul tuo computer. Per tutto il resto, codice compreso, [chiedimi prima](LICENSE). I componenti di altri hanno le loro licenze, incluse nei pacchetti.

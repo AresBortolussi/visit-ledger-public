@@ -29,7 +29,7 @@ cp src/visitio.h "$package_dir/include/"
 cp "build/ape$exe" "$package_dir/ape$exe"
 cp "build/ape$exe" "$package_dir/visit-ledger$exe"
 cp -R build/frozen/ape-import "$package_dir/lib/ape-import"
-cp VERSION README.md "$package_dir/"
+cp VERSION README.md LICENSE "$package_dir/"
 cp docs/*.md "$package_dir/docs/"
 cp -R examples "$package_dir/examples"
 if [[ "$platform" == windows ]]; then

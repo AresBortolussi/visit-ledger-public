@@ -1,0 +1,36 @@
+Copyright (c) 2018-2026 Ares Bortolussi. All rights reserved.
+
+You are welcome to read this code. For anything else (using it, running it as
+part of something else, copying it, changing it, publishing it or selling it,
+whole or in part) please ask me first and wait for a written yes:
+
+    ares.bortolussi@gmail.com
+
+Tell me who you are and what you'd like to do with it. If I say yes, the yes
+covers only what we agreed. The packages published in the Releases of this repository may also be downloaded
+and tried on your own computer, without asking.
+
+Third-party components keep their own licences: see third_party/ and assets/gui/.
+
+GitHub's Terms of Service still let its users view
+and fork a public repository on GitHub.
+
+The software comes as it is, without any warranty. As far as the law allows,
+I am not liable for damage that comes from using it.
+
+----------------------------------------------------------------------------
+
+Puoi leggere questo codice liberamente. Per tutto il resto (usarlo, inserirlo
+in altro, copiarlo, modificarlo, pubblicarlo o venderlo, anche in parte)
+chiedimi prima il permesso e aspetta un sì scritto, all'indirizzo qui sopra.
+
+Dimmi chi sei e che cosa vuoi farci. Se dico di sì, il permesso vale solo per
+quello che abbiamo concordato. I pacchetti
+pubblicati nelle Release di questo repository si possono anche scaricare e
+provare sul proprio computer, senza chiedere. I componenti di altri conservano
+le loro licenze, in third_party/ e assets/gui/. Restano validi i Termini di servizio di GitHub,
+che permettono ai suoi utenti di vedere e copiare (fork) su GitHub i repository
+pubblici.
+
+Il software è fornito così com'è, senza garanzie. Nei limiti di legge non
+rispondo dei danni che derivano dal suo uso.

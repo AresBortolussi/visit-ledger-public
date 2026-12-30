@@ -11,4 +11,4 @@ Il comando si chiama `ape`, come sempre. Nel pacchetto c'è anche `visit-ledger`
 
 I pacchetti per macOS e Windows non sono firmati, quindi al primo avvio il sistema chiederà conferma. Per controllare i file scaricati c'è `SHA256SUMS`.
 
-La 2.3.1 cambia solo la documentazione.
+La 2.3.1 cambia solo la documentazione e aggiunge la licenza.
