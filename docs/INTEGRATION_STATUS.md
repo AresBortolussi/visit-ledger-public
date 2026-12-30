@@ -1,6 +1,6 @@
 # Funzionalità verificate e limiti
 
-Versione di sviluppo (vedi il file [VERSION](../VERSION)).
+Versione corrente: vedi il file [VERSION](../VERSION).
 
 ## Funzionalità
 

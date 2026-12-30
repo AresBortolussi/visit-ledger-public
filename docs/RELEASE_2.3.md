@@ -1,4 +1,4 @@
-# Visit Ledger 2.3.0
+# Visit Ledger 2.3
 
 Prima release ufficiale scaricabile. Visit Ledger è il nome di presentazione del progetto personale APE: il comando `ape` e i nomi degli archivi restano compatibili e il pacchetto include anche `visit-ledger`.
 
@@ -15,6 +15,10 @@ Prima release ufficiale scaricabile. Visit Ledger è il nome di presentazione de
 - `duplicates`: individua osservazioni identiche nei sei campi dopo la normalizzazione e ne conta le occorrenze, senza eliminare dati. Il report serve a una revisione umana: osservazioni identiche possono essere legittime.
 - Motore Windows nativo e pacchetto portabile.
 - Origine e limiti del progetto esplicitati; sorgenti dimostrativi separati dai dati personali.
+
+## 2.3.1
+
+Solo documentazione: la 2.3.0 conteneva un README che negava l'esistenza di una release.
 
 ## Note
 

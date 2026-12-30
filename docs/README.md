@@ -11,6 +11,7 @@ Documentazione tecnica, decisioni e limiti dichiarati del progetto.
 - [NATIVE_READER.md](NATIVE_READER.md)
 - [RELEASE_2.1.md](RELEASE_2.1.md)
 - [RELEASE_2.2.md](RELEASE_2.2.md)
+- [RELEASE_2.3.md](RELEASE_2.3.md)
 - [VALIDATION.md](VALIDATION.md)
 
 Per comandi, prerequisiti e limiti vedere il [README principale](../README.md).

@@ -1,10 +1,10 @@
-# Scaricare e usare Visit Ledger 2.2
+# Scaricare e usare Visit Ledger
 
 APE offre tre modalità. Il motore, la CLI, le statistiche e la gestione del dataset sono in C. Python è un adattatore di formati: non calcola medie, classifiche o altri risultati.
 
 ## 1. Portabile — scarica, estrai, usa
 
-Dalla sezione Releases del repository scaricare l’archivio `ape-2.2.0-PIATTAFORMA-ARCHITETTURA.tar.gz`, non lo ZIP automatico dei sorgenti GitHub. Estrarlo e aprire il terminale nella cartella estratta:
+Dalla sezione Releases del repository scaricare l’archivio `ape-VERSIONE-PIATTAFORMA-ARCHITETTURA.tar.gz`, non lo ZIP automatico dei sorgenti GitHub. Estrarlo e aprire il terminale nella cartella estratta:
 
 ```bash
 ./ape
@@ -34,14 +34,14 @@ bash install.sh
 "$HOME/.local/bin/ape"
 ```
 
-Oppure `bash install.sh --prefix /percorso/assoluto/prefisso`. Non serve sudo per il prefisso personale. Il programma viene collocato in `prefisso/lib/ape-2.2.0` e il comando è un collegamento in `prefisso/bin/ape`. Non vengono installati Python o librerie globali. I dati restano dove li tiene l’utente. L’installer rifiuta di sostituire un programma estraneo chiamato `ape`.
+Oppure `bash install.sh --prefix /percorso/assoluto/prefisso`. Non serve sudo per il prefisso personale. Il programma viene collocato in `prefisso/lib/ape-VERSIONE` e il comando è un collegamento in `prefisso/bin/ape`. Non vengono installati Python o librerie globali. I dati restano dove li tiene l’utente. L’installer rifiuta di sostituire un programma estraneo chiamato `ape`.
 
 ## 3. Docker
 
-Scaricare il file `ape-docker-2.2.0-linux-ARCHITETTURA.tar.gz` dalla stessa release e caricarlo:
+Scaricare il file `ape-docker-VERSIONE-linux-ARCHITETTURA.tar.gz` dalla stessa release e caricarlo:
 
 ```bash
-docker load -i ape-docker-2.2.0-linux-x86_64.tar.gz
+docker load -i ape-docker-VERSIONE-linux-x86_64.tar.gz
 ```
 
 L’architettura deve corrispondere al motore Docker; su Apple Silicon usare arm64. Il launcher `ape-docker.sh` è incluso nei pacchetti nativi ed è anche nei sorgenti in `scripts/`. Copiarlo in una posizione comoda, poi **spostarsi nella cartella dei propri dati** e avviarlo:
@@ -59,7 +59,7 @@ UID/GID corrispondono all’utente host, il container viene rimosso all’uscita
 /percorso/del/pacchetto/ape-docker.sh stats --input "$PWD/visite.xlsx" --format json
 ```
 
-Dai sorgenti si può invece costruire l’immagine con `docker build -t ape:2.2.0 .` e usare `bash scripts/ape-docker.sh`. Il build iniziale scarica le dipendenze; il container risultante lavora offline.
+Dai sorgenti si può invece costruire l’immagine con `docker build -t ape:$(cat VERSION) .` e usare `bash scripts/ape-docker.sh`. Il build iniziale scarica le dipendenze; il container risultante lavora offline.
 
 ## Solo C, senza adattatore
 
