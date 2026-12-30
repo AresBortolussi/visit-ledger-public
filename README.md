@@ -24,7 +24,7 @@ Dall'[ultima release](https://github.com/AresBortolussi/visit-ledger-public/rele
 
 Estrai l'archivio e lancia `./ape`; su Windows basta un doppio clic su `APE.cmd`. Se non gli dici altro, ti chiede quale file leggere. Su Linux e macOS puoi installarlo nella tua cartella con `bash install.sh`. I pacchetti per macOS e Windows non sono firmati, quindi la prima volta il sistema chiederà conferma. Per controllare i file scaricati c'è `SHA256SUMS`.
 
-Guide: [installazione e Docker](docs/DISTRIBUTION.md) · [formati e colonne](docs/DATA_FORMATS.md) · [analisi](docs/ANALYSIS.md) · [finestra grafica e console](docs/INTERFACES.md) · [funzionalità verificate e limiti](docs/INTEGRATION_STATUS.md).
+Guide: [installazione e Docker](docs/DISTRIBUTION.md) · [formati e colonne](docs/DATA_FORMATS.md) · [analisi](docs/ANALYSIS.md) · [finestra grafica e console](docs/INTERFACES.md) · [com'è fatto](docs/ARCHITECTURE.md) · [usare il lettore C altrove](docs/LIBRARY.md).
 
 ## Comandi
 
@@ -73,6 +73,7 @@ Il solo motore richiede un compilatore C17 e make su Linux/macOS, MinGW-w64 e `m
 
 ## Limiti
 
+- Su Windows non ci sono la finestra grafica, la console interattiva e l'installazione con `install.sh`.
 - Fino a un milione di visite, in memoria. Gli adattatori leggono file fino a 64 MB. Nomi fino a 512 byte, campi CSV fino a 4095 byte.
 - È pensato per una persona alla volta, sul proprio disco.
 - I conti valgono per le visite che hai segnato, e i voti sono i tuoi. L'andamento mensile salta i mesi vuoti e non tiene conto dell'inflazione.

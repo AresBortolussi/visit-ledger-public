@@ -11,8 +11,7 @@
 `budget` per spesa media e `rediscover` per ultima visita più lontana.
 `--max-cost` è il limite sul **costo medio registrato** per locale. Il costo
 della prossima visita può essere diverso. L'autore e il campione minimo si
-impostano come per `rank`. Distanza e attesa non entrano in questi profili,
-perché non sono campi del diario corrente.
+impostano come per `rank`. Distanza e attesa non contano, perché nel diario non ci sono.
 
 ## Confrontare due periodi
 
@@ -27,9 +26,9 @@ almeno il numero di visite richiesto in **entrambi** i periodi. In questo modo
 puoi vedere quando uno spostamento della media coincide con un cambio dei
 locali frequentati. I periodi sono inclusivi, in ordine e senza sovrapposizioni.
 I locali vengono abbinati per nome esatto. Le medie sono ponderate per visita.
-Il report conta separatamente i locali presenti in un solo periodo e quelli
-con un campione troppo piccolo. Quando il campione è vuoto, le medie JSON sono
-`null`. L'analisi non modifica il diario e non include i nomi dei partecipanti.
+I locali visitati in un solo periodo, o troppo poche volte, sono contati a parte.
+Se non resta nessuna visita, nel JSON le medie sono `null`. I nomi delle persone
+non compaiono.
 
 ## Classifiche e distribuzione dei voti
 
@@ -45,6 +44,4 @@ La varianza mensile assegna lo stesso peso a ciascun mese osservato. Per
 calcolarla servono almeno due mesi. Per la classifica di coerenza servono
 almeno due voti, altrimenti il locale segue quelli con dati sufficienti.
 La moda è disponibile se un voto ricorre più degli altri almeno due volte.
-La varianza e la moda sono nel report JSON. Il CSV conserva le colonne
-già usate dai flussi esistenti. La libreria statica C `libapeanalysis.a`
-contiene i calcoli e può essere riutilizzata da interfacce diverse.
+Varianza e moda si trovano solo nel report JSON.
