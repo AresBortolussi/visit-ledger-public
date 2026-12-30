@@ -1,10 +1,8 @@
 # Visit Ledger
 
-Un diario dei pranzi fuori che risponde a domande pratiche: dove si mangia meglio, quanto si spende, da quanto manca un locale. Legge fogli Excel, CSV, JSON e altri formati sul proprio computer, senza rete e senza account.
+Un diario dei pranzi fuori. Segni dove hai mangiato, quanto hai speso e che voto gli dai, anche in un foglio Excel, e lui ti dice dove si mangia meglio, quanto stai spendendo e da quanto manchi da un posto. Gira sul tuo computer, senza account e senza internet.
 
-> **In English:** a local diary of meals out. A C17 engine ranks places, tracks spending and compares periods from Excel, CSV or JSON files. Ready-made packages for Windows, macOS, Linux and Docker.
-
-Il motore è in **C17**: lettura di CSV e JSON, filtri, statistiche e scritture atomiche. Un adattatore Python, già incluso nei pacchetti, legge gli altri formati.
+*In English: a diary of meals out. Give it an Excel, CSV or JSON file and it ranks the places, adds up what you spent and suggests where to go next. The engine is in C; there are packages for Windows, macOS, Linux and Docker.*
 
 ```text
 $ ape rank --input examples/visits.csv --sort median
@@ -24,7 +22,7 @@ Dall'[ultima release](https://github.com/AresBortolussi/visit-ledger-public/rele
 | **Linux** x86_64 e arm64, glibc 2.35 o successiva | `ape-VERSIONE-linux-ARCHITETTURA.tar.gz` |
 | **Docker** su Linux x86_64 e arm64 | `ape-docker-VERSIONE-linux-ARCHITETTURA.tar.gz` |
 
-Estrarre l'archivio e lanciare `./ape`, su Windows `ape.exe` o doppio clic su `APE.cmd`. Senza argomenti il programma chiede il file da leggere. Su Linux e macOS `bash install.sh` lo installa nella cartella personale. I pacchetti macOS e Windows non sono firmati, quindi al primo avvio il sistema può chiedere conferma. `SHA256SUMS` permette di controllare i file scaricati.
+Estrai l'archivio e lancia `./ape`; su Windows basta un doppio clic su `APE.cmd`. Se non gli dici altro, ti chiede quale file leggere. Su Linux e macOS puoi installarlo nella tua cartella con `bash install.sh`. I pacchetti per macOS e Windows non sono firmati, quindi la prima volta il sistema chiederà conferma. Per controllare i file scaricati c'è `SHA256SUMS`.
 
 Guide: [installazione e Docker](docs/DISTRIBUTION.md) · [formati e colonne](docs/DATA_FORMATS.md) · [analisi](docs/ANALYSIS.md) · [finestra grafica e console](docs/INTERFACES.md) · [funzionalità verificate e limiti](docs/INTEGRATION_STATUS.md).
 
@@ -76,9 +74,9 @@ Il solo motore richiede un compilatore C17 e make su Linux/macOS, MinGW-w64 e `m
 ## Limiti
 
 - Fino a un milione di visite, in memoria. Gli adattatori leggono file fino a 64 MB. Nomi fino a 512 byte, campi CSV fino a 4095 byte.
-- Un solo utente alla volta su un filesystem locale. Non è un servizio.
-- I voti sono soggettivi e le statistiche descrivono solo il campione caricato. La timeline non riempie i mesi vuoti e non corregge l'inflazione.
-- `duplicates` confronta sei campi e non decide se una riga ripetuta sia un errore.
+- È pensato per una persona alla volta, sul proprio disco.
+- I conti valgono per le visite che hai segnato, e i voti sono i tuoi. L'andamento mensile salta i mesi vuoti e non tiene conto dell'inflazione.
+- `duplicates` ti mostra le righe uguali. Se sono un errore o due caffè nello stesso posto lo sai tu.
 - I report CSV neutralizzano le formule; il file delle visite conserva i valori originali.
 
 Le prove eseguite sono in [docs/VALIDATION.md](docs/VALIDATION.md).
@@ -95,4 +93,4 @@ Le prove eseguite sono in [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Origine del nome
 
-Il progetto è nato durante i pranzi con alcune persone del gruppo APE dell'INFN, senza appartenenza al gruppo né affiliazione al progetto di ricerca. Il comando `ape` ha conservato quel nome; nei pacchetti c'è anche `visit-ledger`.
+Tutto è cominciato per gioco, ai pranzi con alcune persone del gruppo APE dell'INFN. Con la loro ricerca non c'entra niente, ma il comando si chiama ancora `ape`. Se preferisci, nei pacchetti c'è anche `visit-ledger`.
