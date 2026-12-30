@@ -135,4 +135,4 @@ jobs:
           fi
           (cd release-files && sha256sum *.tar.gz *.zip > SHA256SUMS)
           gh release create "v$version" release-files/* --target "$GITHUB_SHA" \
-            --title "APE $version — native and Docker packages" --notes-file docs/RELEASE_2.2.md
+            --title "Visit Ledger $version — native and Docker packages" --notes-file docs/RELEASE_2.3.md
