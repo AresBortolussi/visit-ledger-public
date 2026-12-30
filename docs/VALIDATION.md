@@ -1,21 +1,26 @@
-# Collaudo APE 2
+# Prove eseguite
 
-22 ottobre 2026. Linux, GCC 13.3, Python 3.12.14, openpyxl 3.1.5 per la prova XLSX opzionale.
+I risultati aggiornati sono nei [controlli automatici](https://github.com/AresBortolussi/visit-ledger-public/actions) di ogni commit.
 
-Quattordici test coprono statistiche/costi, classifiche e filtri, date e dataset vuoti, aggiunta atomica e quoting, input malformati e numeri non finiti, protezione della sorgente, conversione legacy, fallimento import senza output parziale, neutralizzazione formule CSV, creazione dataset, lock concorrente, UTF-8/controlli, determinismo su 3000 locali distinti e adattatori TSV/JSONL/XLSX.
+## Che cosa viene provato
 
-Compilazione con `-Wall -Wextra -Wpedantic -Wconversion -Wshadow` senza warning. Prove eseguite anche con AddressSanitizer e UndefinedBehaviorSanitizer; LeakSanitizer è disattivato in questo ambiente perché l’accesso a `/proc` necessario al rilevamento dei leak non è disponibile. Non viene quindi dichiarato un collaudo dei leak.
+- **Calcoli:** spesa, medie, mediane, classifiche, filtri, mesi, confronti fra periodi, dataset vuoti e 3000 locali distinti.
+- **Dati in ingresso:** CSV con virgola e punto e virgola, TSV, TXT UTF-16, JSON e NDJSON, XML, YAML, XLSX, XLSM, XLS e ODS. File malformati, numeri non finiti e caratteri di controllo vengono rifiutati.
+- **Scritture:** aggiunta atomica, blocco fra processi, sorgente mai sostituita da un report, nessun risultato parziale dopo un errore, file temporanei eliminati.
+- **Sicurezza:** formule neutralizzate nei report CSV, percorsi e testi mai interpretati dalla shell.
+- **Lettore C:** legge CSV, TSV e JSON senza avviare Python e rifiuta i formati che non conosce.
+- **Pacchetti:** estratti in un'altra cartella ed eseguiti senza Python né compilatore, su Linux x86_64 e arm64, macOS Intel e Apple Silicon e Windows x86_64. L'immagine Docker è provata sulle due architetture Linux.
 
-`make test` ripete il collaudo. `make sanitize` abilita i sanitizer; in ambienti con la stessa limitazione usare `ASAN_OPTIONS=detect_leaks=0 make sanitize`. CI predisposta per Linux e macOS, con e senza adattatore XLSX. Non è stato eseguito un test locale macOS, né un carico da un milione di visite o un fault di alimentazione.
+## Come ripeterle
 
-## Revisione distribuzione 2.1 — 25 ottobre 2026
+```bash
+make test
+make sanitize
+```
 
-23 test superati localmente con tutti gli adattatori installati e il pacchetto Linux x86_64 costruito. Inclusi: 13 file di prova fra CSV, CSV con punto e virgola, TSV, TXT UTF-16, JSON/envelope/NDJSON, XML, YAML, XLSX, XLSM, XLS e ODS; avvio guidato; percorsi con spazi e testo che non deve essere interpretato dalla shell; output che non può sostituire la sorgente; pulizia dei temporanei; motore C senza adattatore; argomenti del launcher Docker con virgole e virgolette.
+`make sanitize` usa AddressSanitizer e UndefinedBehaviorSanitizer. Dove il rilevamento delle perdite di memoria non è disponibile, usare `ASAN_OPTIONS=detect_leaks=0 make sanitize`.
 
-Il pacchetto portabile è stato copiato in un percorso diverso, eseguito con PATH privo di Python/compilatori e con PYTHONHOME/PYTHONPATH non validi. Importazione Excel e tutti gli altri formati sono riusciti. Anche installazione nel prefisso personale e ripetizione idempotente dell’installazione sono state provate. Si tratta di test del pacchetto effettivo, non del solo script Python.
+## Che cosa non è stato provato
 
-La matrice GitHub della revisione verifica inoltre pacchetti estratti su Linux x86_64/arm64 e macOS Intel/Apple Silicon, e l’immagine Docker sulle due architetture Linux con gli stessi formati e avvio guidato. Il risultato dei job GitHub è l’evidenza per quelle piattaforme: il container e i binari macOS non possono essere eseguiti in questo ambiente locale Linux senza Docker.
-
-## Revisione 2.2 — 26 ottobre 2026
-
-27 test locali completati: 26 superati, uno del pacchetto congelato omesso nella prova sorgenti. I quattro nuovi casi verificano mensilità ordinate, aggregazioni filtrate, duplicati esatti senza modifica della sorgente e distinzione dei quasi duplicati. La matrice CI verifica separatamente pacchetti e Docker.
+- Interruzione della corrente durante una scrittura.
+- Un dataset reale da un milione di visite.

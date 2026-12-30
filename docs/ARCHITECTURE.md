@@ -1,4 +1,4 @@
-# Architettura APE 2
+# Architettura
 
 Il motore è C17 con API POSIX per lock e sostituzione atomica. Python converte i formati esterni nello schema canonico, senza assumere responsabilità di analisi. Bash localizza la cartella del progetto, compila solo se necessario e inoltra gli argomenti senza concatenarli in comandi shell.
 
